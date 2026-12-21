@@ -15,7 +15,9 @@ after rotating the secret); a client created afterwards worked.
    agentic.lime-go.com") on API calls while its token endpoint still returned 200. The
    staging OAuth client did not carry over (`401 invalid_client` on prod); a new client was
    issued for prod. The API path and spec are unchanged; the token is tenant-scoped.
-   *SDK:* `environment="prod"` (or `"staging"`, or an explicit `base_url`); no default.
+   *SDK:* `environment="prod"` (or an explicit `base_url`); no default. Staging stayed
+   locked (423/503), so the named `staging` environment was removed and the spec is
+   fetched from prod.
 
 2. **`GET /api/v1/changes` request parameters.** *Answered (mostly).* The cursor parameter
    is `cursor` (`page[cursor]` and `after` give `400 invalid_query`). The first call without

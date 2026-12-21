@@ -53,7 +53,7 @@ retries once on a `401`.
 | --------------- | ------------------------------- | ----- |
 | `client_id`     | `CLIENT_ID`                     | required |
 | `client_secret` | `CLIENT_SECRET`                 | required |
-| `environment`   | `LIME_GO_ENV`                   | `prod` or `staging` |
+| `environment`   | `LIME_GO_ENV`                   | `prod` |
 | `base_url`      | `BASE_URL`                      | required for any other instance |
 | `scopes`        | `SCOPES` (space-separated)      | omit to get the client's default |
 
@@ -64,8 +64,8 @@ can hold several instances. `client.granted_scopes` shows what the server grante
 
 Scopes: `{companies,contacts,deals,activities,tasks}:{read,write,delete}`,
 `reference:read` (owners, stages, tags, activity types, custom-field definitions,
-relationship reads), `changes:read` and `tickets:create`. Request only what an
-integration needs.
+relationship reads), `changes:read`, `tickets:create`, `leads:{read,write}` and
+`consent:{read,write}`. Request only what an integration needs.
 
 ## API map
 
@@ -76,11 +76,15 @@ integration needs.
 | `deals.contacts`, `deals.owners`, `deals.tags` | same as above |
 | `tasks.companies`, `tasks.contacts`, `tasks.deals` | same as above |
 | `owners`, `stages`, `tags`, `activity_types`, `custom_field_definitions` | `list`, `iter`, `next_page`, `get` |
+| `leads` | `list` / `iter` (with `include`), `next_page`, `get`, `update` (only `sublime_context`) |
+| `lead_lists`, `lead_list_memberships`, `lead_takeovers` | `list` / `iter` (with `include`), `next_page`, `get` |
+| `subscription_types` | `list`, `iter`, `next_page`, `get` |
+| `contacts.subscription_preferences` | `list(contact_id)`, `record(contact_id, type_id, ...)` |
 | `changes` | `read(cursor)`, `iter_pages(cursor)` |
 | `tickets` | `create` (only) |
 | `request(...)` | escape hatch for any path |
 
-All 75 operations in the spec are covered; `tests/test_spec_conformance.py` enforces it.
+All 88 operations in the spec are covered; `tests/test_spec_conformance.py` enforces it.
 
 ### Writing
 

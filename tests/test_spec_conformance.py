@@ -20,9 +20,11 @@ from pydantic import BaseModel
 
 from lime_go_agentic import LimeGoClient, models
 from lime_go_agentic.resources import CHANGES_CURSOR_PARAM  # noqa: F401  (documented gap)
+from lime_go_agentic.resources import Leads, SubscriptionPreferences
 from lime_go_agentic.resources._base import (
     SyncCreateResource,
     SyncCrudResource,
+    SyncIncludeReadResource,
     SyncReadResource,
     SyncRelationship,
 )
@@ -49,6 +51,13 @@ WRITE_MODELS = {
 CREATE_ONLY_WRITE_MODELS: dict[str, type[models.WriteModel]] = {
     "tickets": models.TicketCreate,
 }
+PREFERENCES = f"{API}/contacts/{{contact_id}}/subscription-preferences"
+#: Write bodies outside the CRUD pattern: rtype -> (path, method, model).
+OTHER_WRITE_MODELS: dict[str, tuple[str, str, type[models.WriteModel]]] = {
+    "leads": (f"{API}/leads/{{id}}", "patch", models.LeadUpdate),
+    "subscription-preferences": (f"{PREFERENCES}/{{type_id}}", "put",
+                                 models.SubscriptionPreferenceWrite),
+}
 
 
 def wire_fields(model: type[BaseModel]) -> dict[str, Any]:
@@ -67,12 +76,18 @@ def literal_values(annotation: Any) -> set[str] | None:
     return None
 
 
+def resolve(schema: dict[str, Any]) -> dict[str, Any]:
+    """Follow a local ``$ref`` (``#/components/schemas/...``)."""
+    ref = schema.get("$ref")
+    return SCHEMAS[ref.rsplit("/", 1)[-1]] if ref else schema
+
+
 def read_schema(rtype: str) -> dict[str, Any]:
     if rtype in SCHEMAS:
         return SCHEMAS[rtype]
-    # owners are only declared inline on their endpoints.
-    return PATHS[f"{API}/{rtype}/{{id}}"]["get"]["responses"]["200"]["content"][
-        "application/vnd.api+json"]["schema"]["properties"]["data"]
+    # owners: the endpoint's data refers to a schema named differently (Owner).
+    return resolve(PATHS[f"{API}/{rtype}/{{id}}"]["get"]["responses"]["200"]["content"][
+        "application/vnd.api+json"]["schema"]["properties"]["data"])
 
 
 def body_schema(path: str, method: str) -> dict[str, Any]:
@@ -130,13 +145,17 @@ WRITE_CASES = [
         ("create", f"{API}/{rtype}/external/{{external_id}}", "put"),
         ("update", f"{API}/{rtype}/{{id}}", "patch"),
     )
-] + [(rtype, "create", f"{API}/{rtype}", "post") for rtype in CREATE_ONLY_WRITE_MODELS]
+] + [(rtype, "create", f"{API}/{rtype}", "post") for rtype in CREATE_ONLY_WRITE_MODELS] + [
+    (rtype, "update", path, method) for rtype, (path, method, _) in OTHER_WRITE_MODELS.items()
+]
 
 
 @pytest.mark.parametrize(("rtype", "label", "path", "method"), WRITE_CASES)
 def test_write_model_matches_request_body(rtype: str, label: str, path: str, method: str) -> None:
     if rtype in CREATE_ONLY_WRITE_MODELS:
         model = CREATE_ONLY_WRITE_MODELS[rtype]
+    elif rtype in OTHER_WRITE_MODELS:
+        model = OTHER_WRITE_MODELS[rtype][2]
     else:
         create, update = WRITE_MODELS[rtype]
         model = create if label == "create" else update
@@ -195,6 +214,40 @@ def test_ticket_message_and_receipt_match_spec() -> None:
     assert "relationships" not in receipt["properties"]
 
 
+def test_sublime_context_matches_spec() -> None:
+    ctx = body_schema(f"{API}/leads/{{id}}", "patch")["properties"]["attributes"]["properties"][
+        "sublime_context"]
+    fields = wire_fields(models.SublimeContext)
+    assert set(fields) == set(ctx["properties"])
+    assert {w for w, f in fields.items() if f.is_required()} == set(ctx["required"])
+    assert literal_values(fields["status"].annotation) == set(ctx["properties"]["status"]["enum"])
+    item = ctx["properties"]["history"]["items"]
+    history = wire_fields(models.SublimeHistoryItem)
+    assert set(history) == set(item["properties"])
+    assert {w for w, f in history.items() if f.is_required()} == set(item["required"])
+    # The read model carries the same document.
+    assert "sublime_context" in SCHEMAS["leads"]["properties"]["attributes"]["properties"]
+
+
+def test_subscription_preference_matches_spec() -> None:
+    for path, method in ((PREFERENCES, "get"), (f"{PREFERENCES}/{{type_id}}", "put")):
+        schema = PATHS[path][method]["responses"]["200"]["content"]["application/vnd.api+json"][
+            "schema"]["properties"]
+        data = schema["data"]["items"] if method == "get" else schema["data"]
+        spec_attrs = data["properties"]["attributes"]["properties"]
+        model_attrs = wire_fields(models.SubscriptionPreferenceAttributes)
+        assert set(model_attrs) == set(spec_attrs), method
+        assert literal_values(model_attrs["state"].annotation) == set(spec_attrs["state"]["enum"])
+        assert data["properties"]["type"]["enum"] == ["subscription-preferences"]
+        meta = set(schema["meta"]["properties"])
+        expected = ({"global_consent", "paused_until", "contact_etag"} if method == "get"
+                    else {"applied", "reason"})
+        assert meta == expected, method
+    meta = PATHS[PREFERENCES]["get"]["responses"]["200"]["content"]["application/vnd.api+json"][
+        "schema"]["properties"]["meta"]["properties"]
+    assert set(get_args(models.GlobalConsent)) == set(meta["global_consent"]["enum"])
+
+
 # -- list filters ---------------------------------------------------------------------
 def _filter_type(resource: SyncReadResource[Any, Any]) -> type:
     for base in getattr(type(resource), "__orig_bases__", ()):
@@ -218,7 +271,7 @@ def test_filters_and_include_match_spec(sdk: LimeGoClient) -> None:
         params = {p["name"] for p in PATHS[resource._path]["get"].get("parameters", [])}
         spec_filters = {p[len("filter["):-1] for p in params if p.startswith("filter[")}
         assert set(typing.get_type_hints(_filter_type(resource))) == spec_filters, name
-        assert ("include" in params) == isinstance(resource, SyncCrudResource), name
+        assert ("include" in params) == isinstance(resource, SyncIncludeReadResource), name
 
 
 # -- endpoint coverage ----------------------------------------------------------------
@@ -230,10 +283,15 @@ def _sdk_operations(sdk: LimeGoClient) -> set[tuple[str, str]]:
         if isinstance(resource, SyncCrudResource):
             ops |= {("post", p), ("put", f"{p}/external/{{external_id}}"),
                     ("patch", f"{p}/{{id}}"), ("delete", f"{p}/{{id}}")}
+        if isinstance(resource, Leads):
+            ops.add(("patch", f"{p}/{{id}}"))
         for rel in vars(resource).values():
             if isinstance(rel, SyncRelationship):
                 rp = f"{p}/{{id}}/relationships/{rel._name}"
                 ops |= {(m, rp) for m in ("get", "post", "patch", "delete")}
+            if isinstance(rel, SubscriptionPreferences):
+                pp = f"{p}/{{contact_id}}/subscription-preferences"
+                ops |= {("get", pp), ("put", f"{pp}/{{type_id}}")}
     for resource in vars(sdk).values():
         if isinstance(resource, SyncCreateResource):
             ops.add(("post", resource._path))
@@ -247,10 +305,10 @@ def test_every_spec_operation_is_covered(sdk: LimeGoClient) -> None:
     assert sdk_ops - spec_ops == set(), "SDK calls operations the spec does not declare"
 
 
-def test_spec_has_75_operations() -> None:
+def test_spec_has_88_operations() -> None:
     """Pins the spec version this SDK release was written against."""
     assert SPEC["info"]["version"] == "1.0.0"
-    assert sum(1 for item in PATHS.values() for m in item if m != "parameters") == 75
+    assert sum(1 for item in PATHS.values() for m in item if m != "parameters") == 88
 
 
 def test_scopes_match_spec() -> None:

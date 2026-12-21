@@ -9,10 +9,10 @@ from .errors import ConfigurationError
 
 #: Known environments and their base URLs (the OpenAPI spec has no ``servers`` entry);
 #: for any other instance pass ``base_url``. Lime moved organizations from staging to
-#: prod after the beta (QLS on 2026-11-20; staging then answers 423 ``locked``).
+#: prod after the beta (QLS on 2026-11-20; staging then answers 423 ``locked``), so
+#: ``staging`` is no longer a named environment.
 ENVIRONMENT_URLS = {
     "prod": "https://agentic.lime-go.com",
-    "staging": "https://agentic.staging.lime-go.com",
 }
 
 #: Every OAuth scope declared by the API. Request only the ones an integration needs.
@@ -20,8 +20,10 @@ ALL_SCOPES = (
     "activities:read", "activities:write", "activities:delete",
     "changes:read",
     "companies:read", "companies:write", "companies:delete",
+    "consent:read", "consent:write",
     "contacts:read", "contacts:write", "contacts:delete",
     "deals:read", "deals:write", "deals:delete",
+    "leads:read", "leads:write",
     "reference:read",
     "tasks:read", "tasks:write", "tasks:delete",
     "tickets:create",
@@ -100,10 +102,10 @@ class Config:
         ``LIME_GO_ENV`` selects the environment. Each value is looked up
         environment-first, so one ``.env`` can hold several instances::
 
-            LIME_GO_ENV=staging
-            LIME_GO_STAGING_CLIENT_ID=...      LIME_GO_PROD_CLIENT_ID=...
-            LIME_GO_STAGING_CLIENT_SECRET=...  LIME_GO_PROD_CLIENT_SECRET=...
-            LIME_GO_PROD_BASE_URL=https://...
+            LIME_GO_ENV=prod
+            LIME_GO_PROD_CLIENT_ID=...         LIME_GO_TEST_CLIENT_ID=...
+            LIME_GO_PROD_CLIENT_SECRET=...     LIME_GO_TEST_CLIENT_SECRET=...
+            LIME_GO_TEST_BASE_URL=https://...
 
         Variables: ``CLIENT_ID``, ``CLIENT_SECRET``, ``BASE_URL`` (optional when the
         environment is known) and ``SCOPES`` (optional, space-separated). Keyword

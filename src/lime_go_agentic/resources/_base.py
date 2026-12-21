@@ -3,6 +3,7 @@
 The API is uniform JSON:API, so one generic implementation covers all resources:
 
 * :class:`SyncReadResource` - ``list`` / ``iter`` / ``get`` (reference data),
+* :class:`SyncIncludeReadResource` - adds ``include=`` to ``list`` / ``iter``,
 * :class:`SyncCrudResource` - adds ``create`` / ``upsert`` / ``update`` / ``delete``,
 * :class:`SyncCreateResource` - ``create`` only (e.g. tickets),
 * :class:`SyncRelationship` - ``/{id}/relationships/{name}`` list/add/remove/replace,
@@ -188,8 +189,8 @@ class SyncReadResource(Generic[R, F]):
         return _parse_single(self._model, self._t.request("GET", _item_path(self._path, resource_id)))
 
 
-class SyncCrudResource(SyncReadResource[R, F], Generic[R, F, C, U]):
-    """Full CRUD + external-id upsert for one resource type."""
+class SyncIncludeReadResource(SyncReadResource[R, F]):
+    """Read resource whose ``list`` / ``iter`` also accept ``include``."""
 
     def list(
         self,
@@ -220,6 +221,10 @@ class SyncCrudResource(SyncReadResource[R, F], Generic[R, F, C, U]):
         while page is not None:
             yield from page.data
             page = self.next_page(page)
+
+
+class SyncCrudResource(SyncIncludeReadResource[R, F], Generic[R, F, C, U]):
+    """Full CRUD + external-id upsert for one resource type."""
 
     def create(self, data: C, *, idempotency_key: str | None = None) -> R:
         """Create a record. Pass a stable ``idempotency_key`` to make re-runs safe."""
@@ -400,8 +405,8 @@ class AsyncReadResource(Generic[R, F]):
         return _parse_single(self._model, response)
 
 
-class AsyncCrudResource(AsyncReadResource[R, F], Generic[R, F, C, U]):
-    """Async twin of :class:`SyncCrudResource`."""
+class AsyncIncludeReadResource(AsyncReadResource[R, F]):
+    """Async twin of :class:`SyncIncludeReadResource`."""
 
     async def list(
         self,
@@ -431,6 +436,10 @@ class AsyncCrudResource(AsyncReadResource[R, F], Generic[R, F, C, U]):
             for item in page.data:
                 yield item
             page = await self.next_page(page)
+
+
+class AsyncCrudResource(AsyncIncludeReadResource[R, F], Generic[R, F, C, U]):
+    """Async twin of :class:`SyncCrudResource`."""
 
     async def create(self, data: C, *, idempotency_key: str | None = None) -> R:
         response = await self._t.request(
