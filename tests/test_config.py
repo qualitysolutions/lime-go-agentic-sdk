@@ -65,3 +65,15 @@ def test_client_rejects_config_plus_kwargs() -> None:
     cfg = Config(client_id="a", client_secret="b", environment="prod")
     with pytest.raises(TypeError):
         LimeGoClient(cfg, client_id="x")
+
+
+def test_module_version_matches_pyproject() -> None:
+    """The release workflow refuses a tag unless both versions match."""
+    import re
+    from pathlib import Path
+
+    import lime_go_agentic
+
+    pyproject = (Path(__file__).parent.parent / "pyproject.toml").read_text()
+    match = re.search(r'^version = "([^"]+)"', pyproject, re.M)
+    assert match and lime_go_agentic.__version__ == match[1]

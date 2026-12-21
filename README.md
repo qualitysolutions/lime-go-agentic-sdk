@@ -201,6 +201,22 @@ uv venv .venv && uv pip install -e ".[dev]"
 `pytest tests/test_spec_conformance.py`; every failure names the exact difference. CI
 fetches the live spec on every run, so it also flags when Lime changes the API.
 
+### Releasing
+
+PyPI releases are published by `.github/workflows/release.yml` with Trusted Publishing
+(OIDC), so no PyPI token exists anywhere.
+
+1. In a PR, set the same version in `pyproject.toml` and `src/lime_go_agentic/__init__.py`
+   (a test checks they match) and rename `## [Unreleased]` in `CHANGELOG.md` to that version.
+2. After the merge, tag main and push the tag: `git tag v2026.12.21 && git push origin v2026.12.21`.
+3. The workflow checks that the tag matches both versions, builds sdist and wheel, runs
+   `twine check` and publishes from the GitHub environment `pypi`.
+
+One-time setup: on pypi.org, project `qls-lime-go-agentic` → Publishing, add a GitHub
+trusted publisher (owner `qualitysolutions`, repository `lime-go-agentic-sdk`, workflow
+`release.yml`, environment `pypi`), and create the environment `pypi` in the repository
+settings on GitHub (optionally with required reviewers).
+
 ## License
 
 MIT
