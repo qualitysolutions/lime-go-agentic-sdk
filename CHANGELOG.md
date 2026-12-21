@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 CalVer: `YY.M.D[.N]` up to 26.10.14, `YYYY.M.D[.N]` from 2026.10.15 (sorts after the
 older versions under PEP 440).
 
-## [Unreleased]
+## [2026.12.21] - 2026-12-21
 
 ### Added
 - Leads (scopes `leads:read`, `leads:write`): `leads` (list/get with `include`, and
