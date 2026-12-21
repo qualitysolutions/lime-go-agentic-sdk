@@ -86,7 +86,7 @@ from .models import (
     UpsertResult,
 )
 
-__version__ = "2026.11.17"
+__version__ = "2026.11.22"
 
 # Silent unless the host app configures a handler. The SDK logs to "lime_go_agentic" at
 # DEBUG (method, path, status, timing, request_id) and WARNING (retries), and never logs

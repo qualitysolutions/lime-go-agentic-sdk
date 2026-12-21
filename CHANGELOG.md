@@ -21,12 +21,20 @@ older versions under PEP 440).
 - `consent:*` and `leads:*` added to `ALL_SCOPES`. The new types are typed in `included`.
   Lime's production API has 88 operations (was 75); the spec version stayed 1.0.0.
 
+- Release workflow (`.github/workflows/release.yml`): a pushed `v*` tag that matches the
+  package version builds and publishes to PyPI with Trusted Publishing (no API token).
+  See "Releasing" in the README.
+
 ### Changed
 - `scripts/fetch_spec.py` (and so CI) fetches the spec from production
   (`https://agentic.lime-go.com/docs/api/openapi.json`); staging is locked and failed
   every build. The conformance test resolves `$ref` (owners now refer to `Owner`).
 - `SyncIncludeReadResource` / `AsyncIncludeReadResource` carry `include=` on read-only
   resources; the CRUD resources build on them (same behaviour as before).
+
+### Fixed
+- `lime_go_agentic.__version__` said `2026.11.17` in the `2026.11.22` release; a test now
+  keeps it equal to `pyproject.toml`.
 
 ### Removed
 - The named environment `staging`. `environment="staging"` / `LIME_GO_ENV=staging` now
