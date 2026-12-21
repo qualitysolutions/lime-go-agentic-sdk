@@ -19,14 +19,14 @@ def test_no_default_environment() -> None:
         Config(client_id="a", client_secret="b")
 
 
-def test_known_environment_resolves_base_url() -> None:
-    cfg = Config(client_id="a", client_secret="b", environment="STAGING")
-    assert cfg.base_url == "https://agentic.staging.lime-go.com"
-    assert cfg.token_url == "https://agentic.staging.lime-go.com/oauth/token"
+def test_staging_is_no_longer_a_named_environment() -> None:
+    """Lime locked staging after moving organizations to prod (QLS on 2026-11-20)."""
+    with pytest.raises(ConfigurationError, match="Unknown environment"):
+        Config(client_id="a", client_secret="b", environment="staging")
 
 
 def test_prod_environment_resolves_base_url() -> None:
-    cfg = Config(client_id="a", client_secret="b", environment="prod")
+    cfg = Config(client_id="a", client_secret="b", environment="PROD")
     assert cfg.base_url == "https://agentic.lime-go.com"
     assert cfg.token_url == "https://agentic.lime-go.com/oauth/token"
 
@@ -40,7 +40,7 @@ def test_unknown_environment_requires_base_url() -> None:
 
 def test_missing_credentials() -> None:
     with pytest.raises(ConfigurationError):
-        Config(client_id="", client_secret="b", environment="staging")
+        Config(client_id="", client_secret="b", environment="prod")
 
 
 def test_from_env_is_environment_first(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -57,11 +57,11 @@ def test_from_env_is_environment_first(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.parametrize("scopes", ["deals:read changes:read", ["deals:read", "changes:read"]])
 def test_scopes_accept_string_or_sequence(scopes: object) -> None:
-    cfg = Config(client_id="c", client_secret="s", environment="staging", scopes=scopes)  # type: ignore[arg-type]
+    cfg = Config(client_id="c", client_secret="s", environment="prod", scopes=scopes)  # type: ignore[arg-type]
     assert cfg.scopes == ("deals:read", "changes:read")
 
 
 def test_client_rejects_config_plus_kwargs() -> None:
-    cfg = Config(client_id="a", client_secret="b", environment="staging")
+    cfg = Config(client_id="a", client_secret="b", environment="prod")
     with pytest.raises(TypeError):
         LimeGoClient(cfg, client_id="x")

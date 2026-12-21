@@ -67,4 +67,7 @@ class ActivityUpdate(WriteModel):
 
 
 class ActivityFilter(TypedDict, total=False):
+    company: str
+    contact: str
+    deal: str
     updated_since: datetime

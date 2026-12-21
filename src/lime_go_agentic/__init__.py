@@ -5,7 +5,7 @@ Quick start::
     from decimal import Decimal
     from lime_go_agentic import LimeGoClient, DealCreate
 
-    with LimeGoClient(client_id="...", client_secret="...", environment="staging") as lime:
+    with LimeGoClient(client_id="...", client_secret="...", environment="prod") as lime:
         result = lime.deals.upsert("AVT-2026-0042", DealCreate(name="NaaS Kontor", value=Decimal("125000")))
         print(result.created, result.resource.id)
 
@@ -62,11 +62,20 @@ from .models import (
     Deal,
     DealCreate,
     DealUpdate,
+    Lead,
+    LeadList,
+    LeadListMembership,
+    LeadTakeover,
+    LeadUpdate,
     Owner,
     Page,
     RelationshipPage,
     Resource,
     Stage,
+    SublimeContext,
+    SubscriptionPreference,
+    SubscriptionPreferenceWrite,
+    SubscriptionType,
     Tag,
     Task,
     TaskCreate,
@@ -94,6 +103,8 @@ __all__ = [
     "Contact", "ContactCreate", "ContactUpdate",
     "CustomFieldDefinition",
     "Deal", "DealCreate", "DealUpdate",
+    "Lead", "LeadList", "LeadListMembership", "LeadTakeover", "LeadUpdate", "SublimeContext",
+    "SubscriptionPreference", "SubscriptionPreferenceWrite", "SubscriptionType",
     "Owner", "Page", "RelationshipPage", "Resource", "Stage", "Tag",
     "Task", "TaskCreate", "TaskUpdate", "Ticket", "TicketCreate", "TicketMessage", "UpsertResult",
     # errors

@@ -18,8 +18,13 @@ from .resources import (
     AsyncContacts,
     AsyncCustomFieldDefinitions,
     AsyncDeals,
+    AsyncLeadListMemberships,
+    AsyncLeadLists,
+    AsyncLeads,
+    AsyncLeadTakeovers,
     AsyncOwners,
     AsyncStages,
+    AsyncSubscriptionTypes,
     AsyncTags,
     AsyncTasks,
     AsyncTickets,
@@ -28,8 +33,13 @@ from .resources import (
     Contacts,
     CustomFieldDefinitions,
     Deals,
+    LeadListMemberships,
+    LeadLists,
+    Leads,
+    LeadTakeovers,
     Owners,
     Stages,
+    SubscriptionTypes,
     Tags,
     Tasks,
     Tickets,
@@ -50,7 +60,7 @@ class LimeGoClient:
     Construct with a :class:`Config`, with keyword arguments, or with nothing (reads
     ``LIME_GO_*`` environment variables)::
 
-        with LimeGoClient(client_id="...", client_secret="...", environment="staging") as lime:
+        with LimeGoClient(client_id="...", client_secret="...", environment="prod") as lime:
             for company in lime.companies.iter({"status": "customer"}):
                 print(company.id, company.attributes.name)
     """
@@ -77,6 +87,11 @@ class LimeGoClient:
         self.tags = Tags(t)
         self.activity_types = ActivityTypes(t)
         self.custom_field_definitions = CustomFieldDefinitions(t)
+        self.leads = Leads(t)
+        self.lead_lists = LeadLists(t)
+        self.lead_list_memberships = LeadListMemberships(t)
+        self.lead_takeovers = LeadTakeovers(t)
+        self.subscription_types = SubscriptionTypes(t)
         self.changes = Changes(t)
 
     @property
@@ -141,6 +156,11 @@ class AsyncLimeGoClient:
         self.tags = AsyncTags(t)
         self.activity_types = AsyncActivityTypes(t)
         self.custom_field_definitions = AsyncCustomFieldDefinitions(t)
+        self.leads = AsyncLeads(t)
+        self.lead_lists = AsyncLeadLists(t)
+        self.lead_list_memberships = AsyncLeadListMemberships(t)
+        self.lead_takeovers = AsyncLeadTakeovers(t)
+        self.subscription_types = AsyncSubscriptionTypes(t)
         self.changes = AsyncChanges(t)
 
     @property

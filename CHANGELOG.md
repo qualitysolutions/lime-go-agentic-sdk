@@ -6,6 +6,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 CalVer: `YY.M.D[.N]` up to 26.10.14, `YYYY.M.D[.N]` from 2026.10.15 (sorts after the
 older versions under PEP 440).
 
+## [Unreleased]
+
+### Added
+- Leads (scopes `leads:read`, `leads:write`): `leads` (list/get with `include`, and
+  `update(LeadUpdate(sublime_context=SublimeContext(...)))`, the only writable field),
+  plus read-only `lead_lists`, `lead_list_memberships` and `lead_takeovers` (list/get with
+  `include`). Filters `LeadFilter` and `LeadListMembershipFilter`.
+- Marketing consent (scopes `consent:read`, `consent:write`): read-only
+  `subscription_types`, and `contacts.subscription_preferences.list(contact_id)` /
+  `.record(contact_id, type_id, SubscriptionPreferenceWrite(...))`
+  (`GET`/`PUT /api/v1/contacts/{contact_id}/subscription-preferences[/{type_id}]`).
+- `ActivityFilter` gained `company`, `contact` and `deal`.
+- `consent:*` and `leads:*` added to `ALL_SCOPES`. The new types are typed in `included`.
+  Lime's production API has 88 operations (was 75); the spec version stayed 1.0.0.
+
+### Changed
+- `scripts/fetch_spec.py` (and so CI) fetches the spec from production
+  (`https://agentic.lime-go.com/docs/api/openapi.json`); staging is locked and failed
+  every build. The conformance test resolves `$ref` (owners now refer to `Owner`).
+- `SyncIncludeReadResource` / `AsyncIncludeReadResource` carry `include=` on read-only
+  resources; the CRUD resources build on them (same behaviour as before).
+
+### Removed
+- The named environment `staging`. `environment="staging"` / `LIME_GO_ENV=staging` now
+  raises `ConfigurationError`; pass `base_url` for any other instance. `.env.example`
+  and the docstring examples use `prod`.
+
 ## [2026.11.22] - 2026-11-22
 
 ### Added
