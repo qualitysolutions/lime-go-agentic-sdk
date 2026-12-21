@@ -30,7 +30,7 @@ jobs:
       # No skip when the token is missing: the scan must fail closed, so a
       # required `qodana` check can never pass without an analysis.
       - name: 'Qodana Scan'
-        uses: JetBrains/qodana-action@4861e015da555e86a72b862892aba6c2b93e6891 # v2026.1.3
+        uses: JetBrains/qodana-action@190c8a80ad0bd07a33eab63aa7f0c2f36ce6c623 # v2026.3.4
         with:
           pr-mode: false
           upload-result: true
