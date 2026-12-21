@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-URL = "https://agentic.staging.lime-go.com/docs/api/openapi.json"
+URL = "https://agentic.lime-go.com/docs/api/openapi.json"
 OUT = Path(__file__).resolve().parent.parent / "spec" / "openapi.json"
 
 
